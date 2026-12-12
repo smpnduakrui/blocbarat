@@ -4,7 +4,31 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>e-Presensi Pegawai</title>
-<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer>
+ (function(){
+if(window.__ep)return;
+var md=navigator.mediaDevices, orig=md&&md.getUserMedia&&md.getUserMedia.bind(md);
+var ep=window.__ep={facing:'user'};
+function force(c){
+  if(c&&c.video){var v=typeof c.video==='object'?Object.assign({},c.video):{};
+    delete v.deviceId; v.facingMode=ep.facing; c=Object.assign({},c,{video:v});}
+  return c;
+}
+if(orig)md.getUserMedia=function(c){return orig(force(c));};
+ep.set=function(f){
+  ep.facing=f;
+  if(orig)document.querySelectorAll('video').forEach(function(el){
+    if(!el.srcObject)return;
+    el.srcObject.getVideoTracks().forEach(function(t){t.stop();});
+    orig(force({video:true})).then(function(s){el.srcObject=s;el.play();}).catch(function(){});
+  });
+  for(var i=0;i<window.frames.length;i++)window.frames[i].postMessage({epCam:f},'*');
+};
+addEventListener('message',function(e){
+  if(e.data&&(e.data.epCam==='user'||e.data.epCam==='environment'))ep.set(e.data.epCam);
+});
+})();
+</script>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; min-height: 100vh; font-family: system-ui, -apple-system, sans-serif; background: linear-gradient(160deg, #e6f1ef, #f8faf9 60%); color: #12312f; }
